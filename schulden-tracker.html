@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Schulden Tracker • Persönlich</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap');
+    
+    :root {
+      --primary: #5c4636;
+    }
+    
+    body {
+      font-family: 'Inter', system_ui, sans-serif;
+    }
+    
+    .font-display {
+      font-family: 'Space Grotesk', 'Inter', system_ui, sans-serif;
+      font-weight: 600;
+    }
+
+    .debt-card {
+      transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), 
+                  box-shadow 0.2s cubic-bezier(0.4, 0.0, 0.2, 1);
+    }
+    
+    .debt-card:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.05), 0 4px 6px -4px rgb(0 0 0 / 0.05);
+    }
+
+    .section-header {
+      font-size: 0.95rem;
+      letter-spacing: -.015em;
+    }
+
+    .tx-row {
+      transition: background-color 0.1s ease;
+    }
+    
+    .tx-row:hover {
+      background-color: #f8fafc;
+    }
+
+    .direction-badge {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 1px 10px;
+      border-radius: 9999px;
+      letter-spacing: -.3px;
+    }
+
+    .stat-card {
+      transition: all 0.2s cubic-bezier(0.4, 0.0, 0.2, 1);
+    }
+
+    .person-row {
+      transition: all 0.1s ease;
+    }
+    
+    .person-row:hover {
+      background-color: #f8fafc;
+    }
+
+    .money {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .app-container {
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+
+    .nav-active {
+      background-color: #5c4636;
+      color: white;
+      box-shadow: 0 1px 2px rgb(92 70 54 / 0.15);
+    }
+
+    .balance-positive {
+      color: #15803d;
+      background-color: #f0fdf4;
+      border-color: #bbf7d0;
+    }
+    
+    .balance-negative {
+      color: #b91c1c;
+      background-color: #fef2f2;
+      border-color: #fecaca;
+    }
+
+    .empty-state {
+      border: 2px dashed #e2e8f0;
+    }
+
+    .modal {
+      animation: modalPop 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    @keyframes modalPop {
+      from { opacity: 0; transform: scale(0.96) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .history-scroll {
+      scrollbar-width: thin;
+      scrollbar-color: #cbd5e1 #f1f5f9;
+    }
+
+    .metric-value {
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "ss02";
+    }
+  </style>
+</head>
+<body class="bg-[#f8f4eb] text-slate-900">
+  <div class="app-container px-4 py-6 md:py-8">
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-8">
+      <div class="flex items-center gap-x-3">
+        <div class="w-11 h-11 bg-[#5c4636] rounded-2xl flex items-center justify-center shadow-inner">
+          <i class="fa-solid fa-handshake text-white text-3xl"></i>
+        </div>
+        <div>
+          <h1 class="font-display text-3xl tracking-tighter font-semibold">Schulden Tracker</h1>
+          <p class="text-[#6b5b4f] text-sm -mt-0.5">Deine persönliche Übersicht</p>
+        </div>
+      </div>
+      
+      <div class="flex items-center gap-x-2">
+        <button onclick="exportData()" 
+                class="flex items-center gap-x-2 px-4 py-2 text-sm font-medium bg-white hover:bg-[#f5e8d3] border border-[#e8dcc8] rounded-2xl transition-colors shadow-sm">
+          <i class="fa-solid fa-download text-xs"></i>
+          <span class="hidden sm:inline">Export</span>
+        </button>
+        <button onclick="importData()" 
+                class="flex items-center gap-x-2 px-4 py-2 text-sm font-medium bg-white hover:bg-[#f5e8d3] border border-[#e8dcc8] rounded-2xl transition-colors shadow-sm">
+          <i class="fa-solid fa-upload text-xs"></i>
+          <span class="hidden sm:inline">Import</span>
+        </button>
+        <button onclick="clearAllData()" 
+                class="flex items-center gap-x-2 px-3 py-2 text-sm font-medium text-[#8B5A3C] hover:bg-[#f5e8d3] border border-[#d8c3a8] hover:border-[#c5a88a] rounded-2xl transition-colors">
+          <i class="fa-solid fa-trash text-xs"></i>
+          <span class="hidden sm:inline">Alles löschen</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Add Transaction Form -->
+    <div class="bg-white border border-[#e8dcc8] shadow-sm rounded-3xl p-6 mb-8">
+      <div class="flex items-center gap-x-2 mb-4">
+        <i class="fa-solid fa-plus-circle text-[#8a7660]"></i>
+        <h2 class="section-header font-semibold tracking-tight text-[#5c4636]">Neuen Eintrag hinzufügen</h2>
+      </div>
+      
+      <form id="add-form" onsubmit="addTransaction(event)" class="space-y-5">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+          <!-- Name -->
+          <div class="md:col-span-5">
+            <label class="block text-xs font-semibold text-[#6b5b4f] tracking-wider mb-1.5 pl-0.5">NAME DER PERSON</label>
+            <input id="name-input" type="text" required
+                   class="w-full px-4 py-3 border border-[#e8dcc8] focus:border-[#b89e7e] focus:ring-1 focus:ring-[#d2b48c] rounded-2xl text-lg placeholder:text-[#c5a88a] transition-all"
+                   placeholder="z.B. Max Muster" autocomplete="off">
+          </div>
+
+          <!-- Direction -->
+          <div class="md:col-span-4">
+            <label class="block text-xs font-semibold text-[#6b5b4f] tracking-wider mb-1.5 pl-0.5">RICHTUNG</label>
+            <div class="flex rounded-2xl border border-[#e8dcc8] p-1 bg-[#f5e8d3]" id="direction-toggle">
+              <!-- JS populates two buttons -->
+            </div>
+          </div>
+
+          <!-- Amount -->
+          <div class="md:col-span-3">
+            <label class="block text-xs font-semibold text-[#6b5b4f] tracking-wider mb-1.5 pl-0.5">BETRAG</label>
+            <div class="relative">
+              <input id="amount-input" type="number" step="0.01" min="0.01" required
+                     class="w-full px-4 py-3 border border-[#e8dcc8] focus:border-[#b89e7e] focus:ring-1 focus:ring-[#d2b48c] rounded-2xl text-lg font-medium pr-14"
+                     placeholder="0.00">
+              <div class="absolute right-4 top-1/2 -translate-y-1/2 text-[#8a7660] font-semibold text-sm tracking-wider pointer-events-none">USD</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Note -->
+        <div>
+          <label class="block text-xs font-semibold text-[#6b5b4f] tracking-wider mb-1.5 pl-0.5">NOTIZ <span class="font-normal text-[#8a7660]">(optional)</span></label>
+          <input id="note-input" type="text" 
+                 class="w-full px-4 py-3 border border-[#e8dcc8] focus:border-[#b89e7e] focus:ring-1 focus:ring-[#d2b48c] rounded-2xl text-base"
+                 placeholder="z.B. für das Essen letzte Woche">
+        </div>
+
+        <div class="flex justify-end pt-1">
+          <button type="submit"
+                  class="px-8 py-3.5 bg-[#5c4636] hover:bg-[#4a3728] active:bg-[#3f2f23] transition-all text-white font-semibold rounded-2xl flex items-center gap-x-2 shadow-sm text-sm tracking-[-0.2px]">
+            <i class="fa-solid fa-plus"></i>
+            <span>EINTRAGEN</span>
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Stats Overview -->
+    <div class="mb-8">
+      <div class="flex items-center justify-between mb-3 px-1">
+        <h2 class="section-header font-semibold text-[#5c4636] tracking-tight">Übersicht</h2>
+        <div id="stats-meta" class="text-xs text-[#8a7660] font-medium"></div>
+      </div>
+      
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <!-- Owed to me -->
+        <div class="stat-card bg-white border border-amber-200 rounded-3xl p-5 shadow-sm">
+          <div class="flex justify-between items-start">
+            <div>
+              <div class="flex items-center gap-x-2">
+                <i class="fa-solid fa-arrow-down text-amber-600"></i>
+                <span class="text-xs font-bold tracking-[1px] text-amber-700">DIR WIRD GESCHULDET</span>
+              </div>
+              <div id="owed-to-me" class="metric-value mt-2 text-3xl font-semibold text-amber-800 tracking-tighter">0.00</div>
+            </div>
+            <div class="text-amber-500 text-2xl mt-0.5">
+              <i class="fa-solid fa-wallet"></i>
+            </div>
+          </div>
+          <div class="text-[10px] text-amber-700/70 mt-3 font-medium">Personen schulden dir</div>
+        </div>
+
+        <!-- I owe -->
+        <div class="stat-card bg-white border border-[#e8d9c8] rounded-3xl p-5 shadow-sm">
+          <div class="flex justify-between items-start">
+            <div>
+              <div class="flex items-center gap-x-2">
+                <i class="fa-solid fa-arrow-up text-[#9c6644]"></i>
+                <span class="text-xs font-bold tracking-[1px] text-[#8B5A3C]">DU SCHULDEST</span>
+              </div>
+              <div id="i-owe" class="metric-value mt-2 text-3xl font-semibold text-[#8B5A3C] tracking-tighter">0.00</div>
+            </div>
+            <div class="text-[#9c6644] text-2xl mt-0.5">
+              <i class="fa-solid fa-credit-card"></i>
+            </div>
+          </div>
+          <div class="text-[10px] text-[#8B5A3C]/70 mt-3 font-medium">Du schuldest Personen</div>
+        </div>
+
+        <!-- Net -->
+        <div class="stat-card bg-white border border-[#e8dcc8] rounded-3xl p-5 shadow-sm">
+          <div class="flex justify-between items-start">
+            <div class="w-full">
+              <div class="flex items-center gap-x-2">
+                <i class="fa-solid fa-balance-scale text-[#8a7660]"></i>
+                <span class="text-xs font-bold tracking-[1px] text-[#6b5b4f]">NETTO SALDO</span>
+              </div>
+              <div id="net-balance" class="metric-value mt-2 text-3xl font-semibold tracking-tighter">0.00</div>
+              <div id="net-label" class="text-xs font-medium mt-1 text-[#6b5b4f]"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Per Person Balances -->
+    <div class="mb-8">
+      <div class="flex items-center justify-between mb-3 px-1">
+        <h2 class="section-header font-semibold text-[#5c4636] tracking-tight">Salden pro Person</h2>
+        <span id="people-count" class="px-3 py-0.5 text-xs font-medium bg-white border border-[#e8dcc8] rounded-full text-[#6b5b4f]"></span>
+      </div>
+
+      <div id="people-list" 
+           class="bg-white border border-[#e8dcc8] rounded-3xl shadow-sm overflow-hidden min-h-[120px]">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+
+    <!-- Erinnerungen / 30-Tage-Mahnungen -->
+    <div class="mb-8" id="reminders-section">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-y-2 mb-3 px-1">
+        <div class="flex items-center gap-x-2">
+          <i class="fa-solid fa-bell text-[#9c6644]"></i>
+          <h2 class="section-header font-semibold text-[#5c4636] tracking-tight">Erinnerungen an mich (nach 30 Tagen)</h2>
+        </div>
+        <span id="reminder-count" class="px-3 py-0.5 text-xs font-medium bg-[#f5e8d3] border border-[#e8dcc8] rounded-full text-[#8B5A3C]"></span>
+      </div>
+
+      <!-- My email for self-reminders -->
+      <div class="mb-3 px-1 flex flex-col sm:flex-row sm:items-center gap-2">
+        <label class="text-sm text-[#6b5b4f] font-medium whitespace-nowrap">Meine E-Mail-Adresse:</label>
+        <div class="flex-1 flex gap-2">
+          <input id="my-email-input" type="email" 
+                 class="flex-1 px-3 py-2 border border-[#e8dcc8] focus:border-[#b89e7e] focus:ring-1 focus:ring-[#d2b48c] rounded-2xl text-sm"
+                 placeholder="deinname@gmail.com"
+                 onchange="saveMyEmail()">
+          <button onclick="saveMyEmail(true)" 
+                  class="px-4 py-2 text-xs font-medium border border-[#e8dcc8] hover:bg-[#f5e8d3] rounded-2xl text-[#6b5b4f]">
+            Speichern
+          </button>
+        </div>
+      </div>
+
+      <div id="reminders-list" 
+           class="bg-white border border-[#e8dcc8] rounded-3xl shadow-sm overflow-hidden min-h-[80px]">
+        <!-- Populated by JS: renderReminders() -->
+      </div>
+      <p class="text-[10px] text-[#8a7660] mt-2 px-1">Klicke auf den Button, um dir selbst eine Erinnerungsmail zu schicken (öffnet dein Mail-Programm mit fertigem Text an <strong>dich</strong>).</p>
+    </div>
+
+    <!-- Transaction History -->
+    <div>
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-y-3 mb-3 px-1">
+        <div class="flex items-center gap-x-3">
+          <h2 class="section-header font-semibold text-[#5c4636] tracking-tight">Verlauf</h2>
+          <span id="tx-count" class="px-2.5 py-px text-xs font-semibold bg-[#f5e8d3] text-[#6b5b4f] rounded-full"></span>
+        </div>
+        
+        <div class="flex items-center gap-2">
+          <div class="relative w-full sm:w-72">
+            <i class="fa-solid fa-search absolute left-4 top-3 text-[#8a7660] text-sm"></i>
+            <input id="search-input" type="text" oninput="filterHistory()" 
+                   class="w-full bg-white border border-[#e8dcc8] focus:border-[#c5a88a] pl-10 pr-4 py-2 text-sm rounded-2xl placeholder:text-[#8a7660]"
+                   placeholder="Nach Person filtern...">
+          </div>
+          <button onclick="clearFilter()" 
+                  class="text-xs px-3 py-2 border border-[#e8dcc8] hover:bg-[#f5e8d3] rounded-2xl text-[#6b5b4f] transition hidden whitespace-nowrap"
+                  id="clear-filter-btn">
+            <span class="hidden sm:inline">Zurücksetzen</span>
+            <i class="fa-solid fa-times sm:hidden"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white border border-[#e8dcc8] rounded-3xl shadow-sm overflow-hidden">
+        <div id="history-container" class="history-scroll max-h-[460px] overflow-auto">
+          <!-- Table populated by JS -->
+          <table class="w-full">
+            <thead class="bg-[#f5e8d3] sticky top-0 z-10">
+              <tr class="text-left text-xs font-medium text-[#6b5b4f] border-b border-[#e8dcc8]">
+                <th class="px-5 py-3.5 w-36">Datum</th>
+                <th class="px-5 py-3.5">Person</th>
+                <th class="px-5 py-3.5">Richtung</th>
+                <th class="px-5 py-3.5 text-right w-28">Betrag</th>
+                <th class="px-5 py-3.5 hidden md:table-cell">Notiz</th>
+                <th class="px-4 py-3.5 w-12"></th>
+              </tr>
+            </thead>
+            <tbody id="history-body" class="text-sm divide-y divide-[#e8dcc8]">
+              <!-- JS rows -->
+            </tbody>
+          </table>
+        </div>
+        
+        <div id="history-empty" class="hidden px-6 py-9 text-center">
+          <div class="empty-state mx-auto w-12 h-12 rounded-2xl flex items-center justify-center mb-3 bg-[#f5e8d3]">
+            <i class="fa-solid fa-receipt text-[#c5a88a] text-xl"></i>
+          </div>
+          <p class="text-sm text-[#8a7660]">Noch keine Einträge vorhanden.</p>
+        </div>
+      </div>
+      <p class="text-[10px] text-center text-[#8a7660] mt-3">Alle Daten werden ausschließlich lokal in deinem Browser gespeichert.</p>
+    </div>
+  </div>
+
+  <!-- Settle confirmation modal -->
+  <div id="modal" onclick="if (event.target.id === 'modal') hideModal()" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div onclick="event.stopImmediatePropagation()" class="modal bg-white rounded-3xl max-w-sm w-full p-6 shadow-xl border border-[#e8dcc8]">
+      <div class="text-lg font-semibold tracking-tight" id="modal-title">Schulden begleichen?</div>
+      <div class="text-sm text-[#6b5b4f] mt-2" id="modal-body"></div>
+      
+      <div class="flex gap-3 mt-6">
+        <button onclick="hideModal()" 
+                class="flex-1 py-3 text-sm font-medium rounded-2xl border border-[#e8dcc8] hover:bg-[#f5e8d3] transition">Abbrechen</button>
+        <button id="modal-confirm-btn" 
+                class="flex-1 py-3 text-sm font-semibold text-white bg-[#5c4636] hover:bg-[#4a3728] transition rounded-2xl">
+          Ja, begleichen
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Tailwind script
+    function initTailwind() {
+      document.documentElement.style.setProperty('--accent', '#5c4636');
+    }
+
+    // State
+    let transactions = [];
+    let currentDirection = 'they_owe'; // 'they_owe' = Person schuldet mir | 'i_owe' = Ich schulde der Person
+    let currentFilter = '';
+
+    const STORAGE_KEY = 'schulden-tracker-v2';
+
+    let personEmails = {}; // name -> email  (for debtor emails, kept for compatibility but not primary)
+    let myEmail = '';       // your own email for self-reminders
+
+    function saveToStorage() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ transactions, personEmails, myEmail }));
+    }
+
+    function loadFromStorage() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      personEmails = {};
+      myEmail = '';
+      if (saved) {
+        try {
+          const data = JSON.parse(saved);
+          if (Array.isArray(data)) {
+            // old format (v1)
+            transactions = data;
+          } else {
+            transactions = data.transactions || [];
+            personEmails = data.personEmails || {};
+            myEmail = data.myEmail || '';
+          }
+        } catch (e) {
+          transactions = [];
+        }
+      } else {
+        // Seed with friendly sample data (first time only)
+        // Make one entry old enough to demo the 30-day reminder
+        transactions = [
+          {
+            id: 'seed-1',
+            name: 'Anna',
+            amount: 45,
+            direction: 'they_owe',
+            timestamp: new Date(Date.now() - 1000 * 3600 * 24 * 42).toISOString(), // ~6 weeks ago
+            note: 'Fahrrad-Reparatur'
+          },
+          {
+            id: 'seed-2',
+            name: 'Luca',
+            amount: 12.5,
+            direction: 'i_owe',
+            timestamp: new Date(Date.now() - 1000 * 3600 * 18).toISOString(),
+            note: 'Mittagessen'
+          },
+          {
+            id: 'seed-3',
+            name: 'Anna',
+            amount: 20,
+            direction: 'they_owe',
+            timestamp: new Date(Date.now() - 1000 * 3600 * 5).toISOString(),
+            note: ''
+          }
+        ];
+        myEmail = 'deinname@beispiel.com'; // demo – change to your real email
+        saveToStorage();
+      }
+    }
+
+    // Format helpers
+    function formatAmount(amount) {
+      return amount.toLocaleString('de-CH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function formatDate(iso) {
+      const d = new Date(iso);
+      return d.toLocaleDateString('de-CH', { 
+        day: '2-digit', 
+        month: '2-digit',
+        year: 'numeric'
+      }) + ' ' + d.toLocaleTimeString('de-CH', { 
+        hour: '2-digit', 
+        minute: '2-digit' 
+      });
+    }
+
+    function formatDateShort(iso) {
+      const d = new Date(iso);
+      return d.toLocaleDateString('de-CH', { day: '2-digit', month: '2-digit' });
+    }
+
+    // Get people who still owe us and the debt is older than ~30 days
+    function getOverduePeople() {
+      const balances = computeBalances();
+      const now = Date.now();
+      const THIRTY_DAYS = 1000 * 60 * 60 * 24 * 30;
+      const overdue = [];
+
+      Object.entries(balances).forEach(([name, balance]) => {
+        if (balance <= 0.009) return; // only people who owe *us*
+
+        const relevant = transactions.filter(tx => tx.name === name && tx.direction === 'they_owe');
+        if (relevant.length === 0) return;
+
+        // oldest debt that contributes to the positive balance
+        const oldest = relevant.reduce((min, tx) => 
+          new Date(tx.timestamp) < new Date(min.timestamp) ? tx : min
+        );
+
+        const ageMs = now - new Date(oldest.timestamp).getTime();
+        if (ageMs > THIRTY_DAYS) {
+          const email = personEmails[name] || (oldest.email || '');
+          // also persist if we found it in tx
+          if (email && !personEmails[name]) personEmails[name] = email;
+
+          overdue.push({
+            name,
+            balance: Math.round(balance * 100) / 100,
+            oldestDate: oldest.timestamp,
+            daysOverdue: Math.floor(ageMs / (1000 * 60 * 60 * 24)),
+            email
+          });
+        }
+      });
+
+      return overdue.sort((a, b) => b.daysOverdue - a.daysOverdue);
+    }
+
+    // Compute balances
+    function computeBalances() {
+      const balances = {};
+      
+      transactions.forEach(tx => {
+        if (!balances[tx.name]) balances[tx.name] = 0;
+        const delta = tx.direction === 'they_owe' ? tx.amount : -tx.amount;
+        balances[tx.name] += delta;
+      });
+      
+      return balances;
+    }
+
+    // Update all overview numbers
+    function updateOverview() {
+      const balances = computeBalances();
+      let owedToMe = 0;
+      let iOwe = 0;
+
+      Object.values(balances).forEach(val => {
+        if (val > 0) owedToMe += val;
+        else iOwe += Math.abs(val);
+      });
+
+      const net = owedToMe - iOwe;
+
+      // Update DOM
+      document.getElementById('owed-to-me').textContent = formatAmount(owedToMe);
+      document.getElementById('i-owe').textContent = formatAmount(iOwe);
+      
+      const netEl = document.getElementById('net-balance');
+      const netLabel = document.getElementById('net-label');
+      
+      netEl.textContent = (net >= 0 ? '+' : '') + formatAmount(net);
+      
+      if (net > 0.009) {
+        netEl.className = 'metric-value mt-2 text-3xl font-semibold tracking-tighter text-amber-800';
+        netLabel.textContent = 'Du hast ein Guthaben';
+        netLabel.className = 'text-xs font-medium mt-1 text-amber-700';
+      } else if (net < -0.009) {
+        netEl.className = 'metric-value mt-2 text-3xl font-semibold tracking-tighter text-[#8B5A3C]';
+        netLabel.textContent = 'Du bist im Minus';
+        netLabel.className = 'text-xs font-medium mt-1 text-[#8B5A3C]';
+      } else {
+        netEl.className = 'metric-value mt-2 text-3xl font-semibold tracking-tighter text-[#5c4636]';
+        netLabel.textContent = 'Alles ausgeglichen';
+        netLabel.className = 'text-xs font-medium mt-1 text-[#6b5b4f]';
+      }
+
+      // Meta info
+      const totalTx = transactions.length;
+      const peopleCount = Object.keys(balances).filter(k => Math.abs(balances[k]) > 0.009).length;
+      document.getElementById('stats-meta').innerHTML = 
+        `${totalTx} Einträge • ${peopleCount} Personen mit offenem Saldo`;
+    }
+
+    // Render people list
+    function renderPeopleList(filterName = null) {
+      const container = document.getElementById('people-list');
+      const balances = computeBalances();
+      const entries = Object.entries(balances)
+        .filter(([name, bal]) => Math.abs(bal) > 0.009)
+        .sort((a, b) => {
+          // Highest positive first, then by name
+          if (Math.abs(b[1]) !== Math.abs(a[1])) {
+            return b[1] - a[1];
+          }
+          return a[0].localeCompare(b[0]);
+        });
+
+      container.innerHTML = '';
+
+      if (entries.length === 0) {
+        container.innerHTML = `
+          <div class="px-6 py-8 text-center text-[#8a7660]">
+            <i class="fa-solid fa-users text-3xl mb-2 opacity-40"></i>
+            <p class="text-sm">Noch keine Personen mit offenen Beträgen.</p>
+          </div>`;
+        document.getElementById('people-count').textContent = '0 Personen';
+        return;
+      }
+
+      document.getElementById('people-count').textContent = `${entries.length} Personen`;
+
+      const listEl = document.createElement('div');
+      listEl.className = 'divide-y divide-[#e8dcc8]';
+
+      const overdueSet = new Set(getOverduePeople().map(p => p.name));
+
+      entries.forEach(([name, balance]) => {
+        const isPositive = balance > 0;
+        const row = document.createElement('div');
+        row.className = `person-row flex items-center justify-between px-5 py-[15px] cursor-pointer group ${filterName === name ? 'bg-[#f5e8d3]' : ''}`;
+        
+        const initial = name.trim().charAt(0).toUpperCase();
+        const overdueBadge = overdueSet.has(name) 
+          ? `<span class="ml-1.5 text-[9px] px-1.5 py-px bg-[#f0e0d0] text-[#8B5A3C] rounded font-medium">überfällig</span>` 
+          : '';
+        
+        row.innerHTML = `
+          <div class="flex items-center gap-x-3.5">
+            <div class="w-9 h-9 flex-shrink-0 rounded-2xl ${isPositive ? 'bg-amber-200 text-amber-800' : 'bg-[#f0e0d0] text-[#8B5A3C]'} font-semibold flex items-center justify-center text-base">
+              ${initial}
+            </div>
+            <div>
+              <div class="font-semibold text-[15px] tracking-[-0.1px] flex items-center">${name}${overdueBadge}</div>
+              <div class="text-[10px] text-[#8a7660]">Saldo</div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-x-3">
+            <div class="text-right">
+              <div class="money font-semibold text-lg tracking-tighter ${isPositive ? 'text-amber-800' : 'text-[#8B5A3C]'}">
+                ${isPositive ? '+' : ''}${formatAmount(Math.abs(balance))}
+              </div>
+              <div class="text-[10px] -mt-0.5 ${isPositive ? 'text-amber-700' : 'text-[#9c6644]'}">
+                ${isPositive ? 'schuldet dir' : 'du schuldest'}
+              </div>
+            </div>
+
+            <div class="flex items-center gap-x-1.5">
+              <button onclick="event.stopImmediatePropagation(); settlePerson('${name.replace(/'/g, "\\'")}');" 
+                      class="opacity-70 group-hover:opacity-100 transition px-3 py-1.5 text-xs font-medium border border-[#e8dcc8] hover:bg-white bg-white rounded-2xl flex items-center gap-x-1.5 shadow-sm">
+                <i class="fa-solid fa-check-double text-xs"></i>
+                <span class="hidden sm:inline text-[11px]">Begleichen</span>
+              </button>
+            </div>
+          </div>
+        `;
+
+        // Click on row = filter history to this person
+        row.onclick = () => {
+          document.getElementById('search-input').value = name;
+          currentFilter = name.toLowerCase();
+          filterHistory();
+        };
+
+        listEl.appendChild(row);
+      });
+
+      container.appendChild(listEl);
+    }
+
+    // Render the 30-day reminders section (self-reminders only)
+    function renderReminders() {
+      const container = document.getElementById('reminders-list');
+      const countEl = document.getElementById('reminder-count');
+      const myEmailInput = document.getElementById('my-email-input');
+      if (!container || !countEl) return;
+
+      // Populate my email field if not focused
+      if (myEmailInput && document.activeElement !== myEmailInput) {
+        myEmailInput.value = myEmail || '';
+      }
+
+      const overdue = getOverduePeople();
+      container.innerHTML = '';
+
+      countEl.textContent = overdue.length > 0 ? `${overdue.length} offen` : 'Keine';
+
+      if (overdue.length === 0) {
+        container.innerHTML = `
+          <div class="px-6 py-7 text-center text-[#8a7660]">
+            <i class="fa-solid fa-check-circle text-xl mb-1.5 text-amber-600"></i>
+            <p class="text-sm">Super! Keine offenen Beträge älter als 30 Tage.</p>
+          </div>`;
+        return;
+      }
+
+      // Big "remind me about all" button at top
+      const headerRow = document.createElement('div');
+      headerRow.className = 'px-5 py-4 border-b border-[#e8dcc8] bg-[#fdfaf3]';
+      headerRow.innerHTML = `
+        <button onclick="sendSelfReminder()" 
+                class="w-full sm:w-auto px-5 py-2.5 bg-[#5c4636] hover:bg-[#4a3728] text-white font-semibold text-sm rounded-2xl flex items-center justify-center gap-x-2 shadow-sm transition">
+          <i class="fa-solid fa-paper-plane"></i>
+          <span>Alle offenen Erinnerungen an mich mailen</span>
+        </button>
+      `;
+      container.appendChild(headerRow);
+
+      const listEl = document.createElement('div');
+      listEl.className = 'divide-y divide-[#e8dcc8]';
+
+      overdue.forEach(person => {
+        const row = document.createElement('div');
+        row.className = 'flex flex-col sm:flex-row sm:items-center justify-between gap-y-2 px-5 py-4';
+
+        row.innerHTML = `
+          <div>
+            <div class="font-semibold">${person.name}</div>
+            <div class="text-sm text-[#8B5A3C] font-medium">+${formatAmount(person.balance)} USD • ${person.daysOverdue} Tage überfällig</div>
+          </div>
+
+          <div>
+            <button onclick="sendSelfReminder('${person.name.replace(/'/g, "\\'")}')" 
+                    class="text-xs px-4 py-2 bg-white border border-[#e8dcc8] hover:bg-[#f5e8d3] text-[#5c4636] font-medium rounded-2xl flex items-center gap-x-2 transition">
+              <i class="fa-solid fa-envelope text-xs"></i>
+              <span class="text-[11px]">Nur diese an mich erinnern</span>
+            </button>
+          </div>
+        `;
+
+        listEl.appendChild(row);
+      });
+
+      container.appendChild(listEl);
+    }
+
+    // Save my own email (called from input + button)
+    function saveMyEmail(fromButton = false) {
+      const input = document.getElementById('my-email-input');
+      if (!input) return;
+
+      const val = input.value.trim();
+      myEmail = val;
+      saveToStorage();
+
+      if (fromButton) {
+        // small feedback
+        const origText = input.placeholder;
+        input.placeholder = 'Gespeichert!';
+        setTimeout(() => {
+          input.placeholder = origText || 'deinname@gmail.com';
+        }, 1200);
+      }
+    }
+
+    // Send self-reminder mail (to yourself)
+    function sendSelfReminder(specificName = null) {
+      if (!myEmail) {
+        const entered = prompt('Bitte zuerst deine eigene E-Mail-Adresse oben eintragen (damit die Mail an dich geht):', '');
+        if (entered && entered.trim()) {
+          myEmail = entered.trim();
+          const input = document.getElementById('my-email-input');
+          if (input) input.value = myEmail;
+          saveToStorage();
+        } else {
+          alert('Ohne deine E-Mail-Adresse kann ich keine Erinnerung an dich schicken.');
+          return;
+        }
+      }
+
+      const overdue = getOverduePeople();
+      let relevant = overdue;
+
+      if (specificName) {
+        relevant = overdue.filter(p => p.name === specificName);
+        if (relevant.length === 0) {
+          alert('Dieser Saldo ist bereits ausgeglichen.');
+          renderAll();
+          return;
+        }
+      }
+
+      if (relevant.length === 0) {
+        alert('Keine überfälligen Beträge.');
+        return;
+      }
+
+      const subject = encodeURIComponent('Erinnerung: Offene Schulden (älter als 30 Tage)');
+
+      let bodyLines = [
+        'Hallo,',
+        '',
+        'Hier eine kurze Erinnerung an folgende offene Beträge:'
+      ];
+
+      relevant.forEach(p => {
+        const dateStr = formatDateShort(p.oldestDate);
+        bodyLines.push('');
+        bodyLines.push(`• ${p.name} schuldet dir ${formatAmount(p.balance)} USD`);
+        bodyLines.push(`  (seit ${p.daysOverdue} Tagen, Eintrag vom ${dateStr})`);
+      });
+
+      bodyLines.push('');
+      bodyLines.push('Bitte nicht vergessen nachzuhaken.');
+      bodyLines.push('');
+      bodyLines.push('Dein Schulden-Tracker');
+
+      const body = encodeURIComponent(bodyLines.join('\n'));
+
+      const mailto = `mailto:${myEmail}?subject=${subject}&body=${body}`;
+      window.location.href = mailto;
+
+      // refresh in case something changed
+      setTimeout(renderReminders, 700);
+    }
+
+    // Render transaction history
+    function renderHistory(filteredTransactions = null) {
+      const tbody = document.getElementById('history-body');
+      const empty = document.getElementById('history-empty');
+      tbody.innerHTML = '';
+
+      let txs = filteredTransactions || [...transactions];
+      
+      // Always sort newest first
+      txs.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+
+      if (txs.length === 0) {
+        empty.classList.remove('hidden');
+        document.getElementById('tx-count').textContent = '0';
+        return;
+      } else {
+        empty.classList.add('hidden');
+      }
+
+      document.getElementById('tx-count').textContent = `${txs.length}`;
+
+      txs.forEach(tx => {
+        const tr = document.createElement('tr');
+        tr.className = 'tx-row text-sm';
+        
+        const dirLabel = tx.direction === 'they_owe' 
+          ? `<span class="direction-badge bg-amber-200 text-amber-800">Schuldet mir</span>` 
+          : `<span class="direction-badge bg-[#f0e0d0] text-[#8B5A3C]">Ich schulde</span>`;
+        
+        const amountDisplay = tx.direction === 'they_owe'
+          ? `<span class="font-semibold text-amber-800">+${formatAmount(tx.amount)}</span>`
+          : `<span class="font-semibold text-[#8B5A3C]">-${formatAmount(tx.amount)}</span>`;
+        
+        const note = tx.note ? tx.note : '<span class="text-[#c5a88a]">—</span>';
+
+        tr.innerHTML = `
+          <td class="px-5 py-3.5 text-[#6b5b4f] font-medium tabular-nums whitespace-nowrap">
+            ${formatDate(tx.timestamp)}
+          </td>
+          <td class="px-5 py-3.5">
+            <span class="font-semibold">${tx.name}</span>
+          </td>
+          <td class="px-5 py-3.5">
+            ${dirLabel}
+          </td>
+          <td class="px-5 py-3.5 text-right font-medium tabular-nums">
+            ${amountDisplay} <span class="text-[10px] text-[#8a7660] font-normal">USD</span>
+          </td>
+          <td class="px-5 py-3.5 hidden md:table-cell text-[#6b5b4f]">
+            ${note}
+          </td>
+          <td class="px-2 py-3.5">
+            <button onclick="deleteTransaction('${tx.id}', event)" 
+                    class="text-[#c5a88a] hover:text-[#8B5A3C] p-2 rounded-xl transition-colors hover:bg-[#f5e8d3]">
+              <i class="fa-solid fa-trash text-sm"></i>
+            </button>
+          </td>
+        `;
+        
+        tbody.appendChild(tr);
+      });
+    }
+
+    function filterHistory() {
+      const searchVal = document.getElementById('search-input').value.trim().toLowerCase();
+      currentFilter = searchVal;
+
+      const clearBtn = document.getElementById('clear-filter-btn');
+      if (searchVal.length > 0) {
+        clearBtn.classList.remove('hidden');
+      } else {
+        clearBtn.classList.add('hidden');
+      }
+
+      if (!searchVal) {
+        renderHistory();
+        renderPeopleList();
+        return;
+      }
+
+      const filtered = transactions.filter(tx => 
+        tx.name.toLowerCase().includes(searchVal)
+      );
+      
+      renderHistory(filtered);
+      // Keep people list unfiltered or lightly highlight
+      renderPeopleList(searchVal);
+      renderReminders();
+    }
+
+    function clearFilter() {
+      document.getElementById('search-input').value = '';
+      currentFilter = '';
+      document.getElementById('clear-filter-btn').classList.add('hidden');
+      renderHistory();
+      renderPeopleList();
+      renderReminders();
+    }
+
+    // Add new transaction
+    function addTransaction(e) {
+      e.preventDefault();
+
+      const nameInput = document.getElementById('name-input');
+      const amountInput = document.getElementById('amount-input');
+      const noteInput = document.getElementById('note-input');
+
+      const name = nameInput.value.trim();
+      const amount = parseFloat(amountInput.value);
+      const note = noteInput.value.trim();
+
+      if (!name || !amount || amount <= 0) {
+        alert('Bitte Name und gültigen Betrag (> 0) eingeben.');
+        return;
+      }
+
+      const newTx = {
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2),
+        name: name,
+        amount: Math.round(amount * 100) / 100, // clean 2 decimals
+        direction: currentDirection,
+        timestamp: new Date().toISOString(),
+        note: note
+      };
+
+      transactions.unshift(newTx); // newest on top in array too
+      saveToStorage();
+
+      // Reset form
+      nameInput.value = '';
+      amountInput.value = '';
+      noteInput.value = '';
+      
+      // Keep same direction for convenience
+      renderAll();
+      
+      // Gentle feedback
+      nameInput.focus();
+    }
+
+    // Delete transaction
+    function deleteTransaction(id, event) {
+      event.stopImmediatePropagation();
+      
+      if (!confirm('Diesen Eintrag wirklich löschen?')) return;
+
+      transactions = transactions.filter(tx => tx.id !== id);
+      saveToStorage();
+      renderAll();
+    }
+
+    // Settle a person completely (adds compensating transaction)
+    let pendingSettle = null;
+
+    function settlePerson(name) {
+      const balances = computeBalances();
+      const currentBalance = balances[name] || 0;
+
+      if (Math.abs(currentBalance) < 0.01) {
+        alert('Dieser Saldo ist bereits ausgeglichen.');
+        return;
+      }
+
+      const isOwedToMe = currentBalance > 0;
+      const settleAmount = Math.abs(currentBalance);
+
+      // Prepare the counter transaction
+      // If they currently owe me → I need to "forgive" or record as settled by creating I_owe entry of same amount
+      // If I owe them → create they_owe entry
+      const settleDirection = isOwedToMe ? 'i_owe' : 'they_owe';
+
+      pendingSettle = {
+        name,
+        amount: settleAmount,
+        direction: settleDirection,
+        note: `Beglichen am ${new Date().toLocaleDateString('de-CH')}`
+      };
+
+      const msg = isOwedToMe 
+        ? `${name} schuldet dir aktuell <strong>${formatAmount(settleAmount)} USD</strong>.<br>Ein Ausgleichseintrag wird hinzugefügt, sodass der Saldo null ist.`
+        : `Du schuldest ${name} aktuell <strong>${formatAmount(settleAmount)} USD</strong>.<br>Ein Ausgleichseintrag wird hinzugefügt.`;
+
+      document.getElementById('modal-title').innerHTML = `Schulden mit <span class="font-semibold">${name}</span> begleichen?`;
+      document.getElementById('modal-body').innerHTML = msg;
+      document.getElementById('modal').classList.remove('hidden');
+      document.getElementById('modal').classList.add('flex');
+
+      document.getElementById('modal-confirm-btn').onclick = () => {
+        if (!pendingSettle) return;
+        
+        const settleTx = {
+          id: Date.now().toString(36) + Math.random().toString(36).slice(2),
+          name: pendingSettle.name,
+          amount: pendingSettle.amount,
+          direction: pendingSettle.direction,
+          timestamp: new Date().toISOString(),
+          note: pendingSettle.note
+        };
+
+        transactions.unshift(settleTx);
+        saveToStorage();
+        hideModal();
+        renderAll();
+
+        // Clear any active filter
+        if (currentFilter) {
+          document.getElementById('search-input').value = '';
+          currentFilter = '';
+          document.getElementById('clear-filter-btn').classList.add('hidden');
+        }
+      };
+    }
+
+    function hideModal() {
+      document.getElementById('modal').classList.remove('flex');
+      document.getElementById('modal').classList.add('hidden');
+      pendingSettle = null;
+    }
+
+    // Full re-render
+    function renderAll() {
+      updateOverview();
+      renderPeopleList();
+      renderReminders();
+      
+      // Re-apply current filter if active
+      const searchInput = document.getElementById('search-input');
+      if (currentFilter && searchInput.value) {
+        const filtered = transactions.filter(tx => 
+          tx.name.toLowerCase().includes(currentFilter)
+        );
+        renderHistory(filtered);
+      } else {
+        renderHistory();
+      }
+    }
+
+    // Setup direction toggle
+    function setupDirectionToggle() {
+      const container = document.getElementById('direction-toggle');
+      
+      container.innerHTML = `
+        <button type="button" id="dir-they"
+                class="flex-1 py-2.5 px-4 text-sm font-semibold rounded-[14px] transition-all flex items-center justify-center gap-x-2 active:scale-[0.985]">
+          <i class="fa-solid fa-handshake"></i>
+          <span>Schuldet mir</span>
+        </button>
+        <button type="button" id="dir-i"
+                class="flex-1 py-2.5 px-4 text-sm font-semibold rounded-[14px] transition-all flex items-center justify-center gap-x-2 active:scale-[0.985]">
+          <i class="fa-solid fa-arrow-right"></i>
+          <span>Ich schulde</span>
+        </button>
+      `;
+
+      const btnThey = document.getElementById('dir-they');
+      const btnI = document.getElementById('dir-i');
+
+      function setDirection(dir) {
+        currentDirection = dir;
+        
+        if (dir === 'they_owe') {
+          btnThey.classList.add('nav-active', 'shadow');
+          btnThey.classList.remove('text-[#6b5b4f]', 'hover:bg-white');
+          btnI.classList.remove('nav-active', 'shadow');
+          btnI.classList.add('text-[#6b5b4f]', 'hover:bg-white');
+        } else {
+          btnI.classList.add('nav-active', 'shadow');
+          btnI.classList.remove('text-[#6b5b4f]', 'hover:bg-white');
+          btnThey.classList.remove('nav-active', 'shadow');
+          btnThey.classList.add('text-[#6b5b4f]', 'hover:bg-white');
+        }
+      }
+
+      btnThey.onclick = () => setDirection('they_owe');
+      btnI.onclick = () => setDirection('i_owe');
+
+      // initial state
+      setDirection('they_owe');
+    }
+
+    // Export data
+    function exportData() {
+      if (transactions.length === 0) {
+        alert('Es gibt noch keine Einträge zum Exportieren.');
+        return;
+      }
+      
+      const dataStr = JSON.stringify({
+        exportedAt: new Date().toISOString(),
+        version: 2,
+        transactions,
+        personEmails,
+        myEmail
+      }, null, 2);
+      
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `schulden-tracker-${new Date().toISOString().slice(0,10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // Import data
+    function importData() {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = '.json,application/json';
+      
+      input.onchange = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const imported = JSON.parse(ev.target.result);
+            let newTxs = [];
+            let importedEmails = {};
+            
+            if (Array.isArray(imported)) {
+              newTxs = imported;
+            } else if (imported.transactions && Array.isArray(imported.transactions)) {
+              newTxs = imported.transactions;
+              importedEmails = imported.personEmails || {};
+            } else {
+              throw new Error('Ungültiges Format');
+            }
+
+            // Basic validation + merge strategy: append but avoid duplicates by id
+            const existingIds = new Set(transactions.map(t => t.id));
+            let added = 0;
+
+            newTxs.forEach(tx => {
+              if (tx.id && tx.name && typeof tx.amount === 'number' && tx.direction && tx.timestamp) {
+                if (!existingIds.has(tx.id)) {
+                  transactions.push(tx);
+                  added++;
+                }
+              }
+            });
+
+            // Merge emails (newer import wins for same names)
+            Object.assign(personEmails, importedEmails);
+
+            if (imported.myEmail) {
+              myEmail = imported.myEmail;
+            }
+
+            if (added > 0 || Object.keys(importedEmails).length > 0 || imported.myEmail) {
+              transactions.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+              saveToStorage();
+              renderAll();
+              alert(`${added} neue Einträge importiert.` + (imported.myEmail ? ' Deine E-Mail-Adresse übernommen.' : ''));
+            } else {
+              alert('Keine neuen Einträge gefunden (evtl. bereits vorhanden).');
+            }
+          } catch (err) {
+            alert('Fehler beim Importieren: Ungültige Datei.');
+            console.error(err);
+          }
+        };
+        reader.readAsText(file);
+      };
+      
+      input.click();
+    }
+
+    // Clear everything
+    function clearAllData() {
+      if (!confirm('Wirklich ALLE Einträge unwiderruflich löschen?')) return;
+      if (!confirm('Bist du sicher? Es gibt kein Zurück.')) return;
+
+      transactions = [];
+      personEmails = {};
+      myEmail = '';
+      localStorage.removeItem(STORAGE_KEY);
+      renderAll();
+    }
+
+    // Keyboard support: Enter on form already handled. Bonus: ESC clears filter
+    function setupKeyboard() {
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          const modal = document.getElementById('modal');
+          if (!modal.classList.contains('hidden')) {
+            hideModal();
+          } else {
+            const search = document.getElementById('search-input');
+            if (search.value) {
+              clearFilter();
+            } else {
+              search.blur();
+            }
+          }
+        }
+        
+        // "/" focuses search (like many apps)
+        if (e.key === '/' && document.activeElement.tagName === 'BODY') {
+          e.preventDefault();
+          document.getElementById('search-input').focus();
+        }
+      });
+
+      // Make body focusable for the "/" shortcut
+      document.body.setAttribute('tabindex', '-1');
+    }
+
+    // Initialize direction toggle + everything
+    function initApp() {
+      initTailwind();
+      loadFromStorage();
+      
+      setupDirectionToggle();
+      setupKeyboard();
+
+      // Initial render
+      renderAll();
+
+      // Focus name field on load
+      setTimeout(() => {
+        const nameField = document.getElementById('name-input');
+        if (nameField) nameField.focus();
+      }, 420);
+
+      // Optional: live update if another tab changes (storage event)
+      window.addEventListener('storage', (e) => {
+        if (e.key === STORAGE_KEY) {
+          loadFromStorage();
+          renderAll();
+        }
+      });
+
+      // Show a small welcome hint only on very first real use (after seed)
+      const hasSeenHint = localStorage.getItem('schulden-tracker-hint');
+      if (!hasSeenHint && transactions.length > 0) {
+        // Not intrusive – can be ignored
+        setTimeout(() => {
+          const people = document.getElementById('people-list');
+          if (people) {
+            // We can skip actual toast for cleanliness. Data is already seeded nicely.
+          }
+        }, 1200);
+        localStorage.setItem('schulden-tracker-hint', '1');
+      }
+
+      console.log('%c[Schulden Tracker] Persönliche App bereit.', 'color:#64748b');
+    }
+
+    // Boot
+    window.onload = initApp;
+  </script>
+</body>
+</html>
